@@ -218,3 +218,4 @@ __marimo__/
 # Others
 **/*.pptx
 triton_python
+**/*.DS_Store
