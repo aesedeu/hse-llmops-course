@@ -1,0 +1,11 @@
+[project]
+name = "hse-llmops-course"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.127.0",
+    "numpy>=2.4.0",
+    "pandas>=2.3.3",
+    "torch==2.9.1",
+    "transformers==5.0.0rc1",
+]
