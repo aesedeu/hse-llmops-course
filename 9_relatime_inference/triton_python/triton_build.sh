@@ -1,0 +1,6 @@
+#!/bin/sh
+docker buildx build \
+  --platform linux/amd64 \
+  -t wb/triton-inference-custom:v0.1 \
+  --progress=plain \
+  .
