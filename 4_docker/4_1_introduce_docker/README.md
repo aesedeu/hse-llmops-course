@@ -1,4 +1,4 @@
-### 1. Docker Basics (`1_introduce_docker/`)
+### 4.1 Docker Basics
 Introduction to containerization for ML models:
 - Basic Docker setup for ML applications
 - Best practices for containerizing ML models
