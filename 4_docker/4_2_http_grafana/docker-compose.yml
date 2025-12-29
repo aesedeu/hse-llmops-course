@@ -6,6 +6,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: fastapi_app
+    volumes:
+      - ./http_server.py:/app/http_server.py
     ports:
       - "8080:8080"
     networks:

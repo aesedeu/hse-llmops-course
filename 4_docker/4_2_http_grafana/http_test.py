@@ -1,16 +1,25 @@
 import aiohttp
 import asyncio
 import time
+import random
 
 N = 100000
 
 async def send_request(session):
     try:
+        json_data = {
+            "a": random.randint(0, 1000),
+            "b": random.randint(20, 2000),
+            "c": random.randint(0, 5000),
+        }
+        print(json_data)
         async with session.post(
-            "http://localhost:8080/classic", json={"a": 1, "b": 2, "c": 3}
+            "http://localhost:8080/classic",
+            json=json_data,
         ) as response:
             if response.status == 200:
                 result = await response.json()
+                print(result)
                 return result
             else:
                 print(
