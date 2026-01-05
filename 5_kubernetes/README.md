@@ -1,5 +1,5 @@
-# 1
-Выполняем сборку образа и пуш его в репозиторий
+
+## 1. Выполняем сборку образа и пуш его в репозиторий
 ```bash
 docker build --tag=aesedeu/nginx-hse-ai:1.0 --file=Dockerfile .
 docker push aesedeu/nginx-hse-ai:1.0
@@ -8,9 +8,39 @@ docker push aesedeu/nginx-hse-ai:1.0
 docker run --rm -p 80:80 aesedeu/nginx-hse-ai:1.0
 ```
 
-# 2
+## 2. Создание pod'ов
+```bash
+cd part_1
+kubectl apply -f ubuntu_pod.yaml
+kubectl apply -f pod_1.yaml
+kubectl apply -f pod_2.yaml
+```
+Проходим в pod с ubuntu и видим что можем вызывать другие pod в сети и вызывать их по ip через curl. Создаем service:
+```bash
+kubectl apply -f service.yaml
+```
+Из pod с ubuntu вызываем через curl service. Теперь поднимаем ingress:
+```bash
+kubectl apply -f ingress.yaml
+```
+
+Создаем replicaset:
+```bash
+kubectl apply -f replicaset.yaml
+```
+Видим что сразу создается указанное количество pod.
+
+## 3. Deployment + service
+```bash
+cd part_2
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+```
+Видим что 
+
+
 - Запуск minikube
-```minikube start --vm-driver=docker --cpus=3 --memory=3G --nodes=3```
+```minikube start --vm-driver=docker --cpus=2 --memory=4G --nodes=4```
 - Проверка адреса minikube
 ```minikube ip```
 - Установка аддона
@@ -25,7 +55,7 @@ docker run --rm -p 80:80 aesedeu/nginx-hse-ai:1.0
 127.0.0.1               hse-ai.ru
 ```
 
-Переходим в бразуер на адрес
+Переходим в бразуер на адрес и видим nginx
 
 # 3
 - Удаляем под и видим что теперь ошибка 503 в браузере
