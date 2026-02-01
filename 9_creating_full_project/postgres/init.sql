@@ -7,8 +7,9 @@ CREATE TABLE conversations (
 CREATE TABLE messages (
     id TEXT PRIMARY KEY,
     conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
-    ROLE TEXT NOT NULL,
-    CONTENT TEXT NOT NULL,
+    user_content TEXT,
+    reasoning_content TEXT,
+    assistant_content TEXT,
     created_at TIMESTAMP DEFAULT now()
 );
 

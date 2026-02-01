@@ -3,33 +3,38 @@ from core.db.models import Message, Conversation
 import uuid
 
 
-async def get_last_messages(session, conversation_id: str, limit: int = 10):
+async def get_last_messages(session, conversation_id: str, limit: int = 5):
     """
-    Получает последние N сообщений пользователя и ассистента для conversation_id.
+    Получает последние `limit` пар сообщений (user + assistant) для conversation_id.
     Если conversation не существует или сообщений нет — возвращает пустой список.
     """
-    # проверяем, существует ли conversation
+    # Проверяем, существует ли conversation
     conv_exists = await session.execute(
         select(Conversation.id).where(Conversation.id == conversation_id)
     )
     if conv_exists.scalar() is None:
-        # conversation не найдено → пустой список
         return []
 
-    # достаём последние сообщения
+    # Достаём последние `limit` записей Message (каждая уже содержит user+assistant)
     result = await session.execute(
         select(Message)
         .where(Message.conversation_id == conversation_id)
-        .where(Message.role.in_(["user", "assistant"]))
         .order_by(Message.created_at.desc())
         .limit(limit)
     )
     messages = result.scalars().all()
+
+    # Возвращаем в хронологическом порядке (старые → новые)
     return list(reversed(messages))
 
 
 async def save_message(
-    session, conversation_id: str, role: str, content: str, user_id: str = None
+    session,
+    conversation_id: str,
+    user_content: str,
+    reasoning_content: str,
+    assistant_content: str,
+    user_id: str = None,
 ):
     """
     Сохраняет сообщение (user/assistant) в БД.
@@ -47,8 +52,9 @@ async def save_message(
     msg = Message(
         id=str(uuid.uuid4()),  # уникальный ID для сообщения
         conversation_id=conversation_id,
-        role=role,
-        content=content,
+        user_content=user_content,
+        reasoning_content=reasoning_content,
+        assistant_content=assistant_content,
     )
     session.add(msg)
     await session.commit()

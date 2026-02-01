@@ -24,6 +24,7 @@ class Message(Base):
         index=True,
         nullable=False,
     )
-    role = Column(String, nullable=False)
-    content = Column(Text, nullable=False)
+    user_content = Column(Text, nullable=False)
+    reasoning_content = Column(Text, nullable=False)
+    assistant_content = Column(Text, nullable=False)
     created_at = Column(DateTime, server_default=func.now())

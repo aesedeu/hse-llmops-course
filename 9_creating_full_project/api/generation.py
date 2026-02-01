@@ -29,7 +29,6 @@ async def full_response(
             session,
             conversation_id=body.conversation_id
         )
-        logger.info(history)
     except:
         # Если начало диалога
         history = None
@@ -56,23 +55,18 @@ async def full_response(
     # Если нет ризонинга, то нужно брать только `reasoning_content` - там весь ответ
     if body.enable_thinking:
         assistant_content = response.choices[0].message.content
+        reasoning_content = response.choices[0].message.reasoning_content
     else:
         assistant_content = response.choices[0].message.reasoning_content
+        reasoning_content = "disabled_reasoning"
 
-    # Сохраняем сообщение пользователя
+    # Сохраняем сообщения
     await save_message(
         session,
         conversation_id=body.conversation_id,
-        role="user",
-        content=body.message,
-    )
-
-    # Сохраняем сообщение от модели
-    await save_message(
-        session,
-        conversation_id=body.conversation_id,
-        role="assistant",
-        content=assistant_content,
+        user_content=body.message,
+        reasoning_content=reasoning_content,
+        assistant_content=assistant_content,
     )
 
     # if response.choices[0].message.content:
