@@ -1,0 +1,49 @@
+```bash
+# Запуск небольшой LLM
+uv run python -m vllm.entrypoints.openai.api_server \
+    --model Qwen/Qwen3-1.7B \
+    --port 8080 \
+    --tensor-parallel-size 1 \
+    --max-num-seqs 1 \
+    --max-num-batched-tokens 4096 \
+    --max-model-len 4096 \
+    --reasoning-parser deepseek_r1 \
+    --trust-remote-code
+
+# Если в запросе передать `enable_thinking: false`, то весь ответ будет в `reasoning_content`
+# По дефолту также `true`
+
+# vllm
+curl -X POST http://localhost:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "Qwen/Qwen3-1.7B",
+    "messages": [{"role": "user", "content": "Hello"}],
+    "max_tokens": 256,
+    "extra_body": {"chat_template_kwargs": {"enable_thinking": true}},
+    "temperature": 0.7
+  }'
+
+# gateway
+curl -X POST http://localhost:8000/api/response -H "Content-Type: application/json" -H "Authorization: Bearer qwe" -d '{
+    "conversation_id": "test_id_123",
+    "model": "Qwen/Qwen3-1.7B",
+    "message": "Say hello in one sentence",
+    "max_tokens": 256,
+    "enable_thinking": true,
+    "temperature": 0.7
+  }'
+
+# cli chat (без истории чата)
+python stream_client.py
+
+# Старт всего проекта
+docker compose up -d
+```
+
+1. Добавить источник метрик `Prometheus` -> `http://prometheus:9090`
+2. vLLM id дашборда: 24756
+3. Для графика с LLM указать вверху в фильтрах поднятую модель
+4. FastAPI id дашборда: 22676
+5. На macos для запуска установить и запустить `brew services start node_exporter`
+6. Node exporter id дашборда: 1860
