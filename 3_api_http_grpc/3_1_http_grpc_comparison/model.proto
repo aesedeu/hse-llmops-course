@@ -5,7 +5,7 @@ service ModelService {
 }
 
 message PredictRequest {
-  repeated float features = 1;
+  repeated float features = 1; // expected length = 3
 }
 
 message PredictResponse {

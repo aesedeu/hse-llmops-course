@@ -6,8 +6,8 @@ metadata:
     app: frontend
 spec:
   containers:
-  - name: frontend-2
-    image: nginx:latest
+  - name: hse-pod-2
+    image: aesedeu/nginx-hse-ai:1.0  
     resources:
       requests:
         memory: "64Mi"

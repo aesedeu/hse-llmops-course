@@ -8,15 +8,15 @@ N = 100000
 
 
 async def call_predict(stub, request_id):
-    request = model_pb2.PredictRequest(features=[1.0, 2.0, 3.0])
-    response = await stub.Predict(request)
-    # Можно закомментировать для тишины
-    # print(f"Request {request_id}: Prediction = {response.prediction}")
+    request = model_pb2.PredictRequest(
+        features=[1.1313123123123123123, 2.1313123123123123123, 3.1313123123123123123]
+    )
+    response = await stub.Predict(request) # serialize to binary (RPC)
 
 
 async def main():
     async with grpc.aio.insecure_channel(SERVER_ADDRESS) as channel:
-        stub = model_pb2_grpc.ModelServiceStub(channel)
+        stub = model_pb2_grpc.ModelServiceStub(channel) # wrapper
 
         start = time.perf_counter()
 

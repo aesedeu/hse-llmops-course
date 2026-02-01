@@ -16,3 +16,7 @@ python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. model.proto
 python grpc_server.py
 python grpc_test.py
 ```
+
+Не забывайте про тип данных с плавающей точкой!
+- float - 32 bits (7 decimals). Можно, если точность не важна, большие батчи
+- double - 64 bits (15 decimals)
