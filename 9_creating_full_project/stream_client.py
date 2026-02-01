@@ -12,6 +12,10 @@ headers = {
 
 def main():
     print("Streaming LLM CLI")
+    conversation_id = "test-cli"
+    enable_thinking = bool(int(input("enable_thinking (1/0): ")))
+    print(f"Reasoning mode: {enable_thinking}")
+
     print("Напиши вопрос и нажми Enter")
     print("Для выхода: exit | quit | q | Ctrl+C")
 
@@ -27,9 +31,11 @@ def main():
                 continue
 
             payload = {
+                "conversation_id": conversation_id,
                 "model": "Qwen/Qwen3-1.7B",
                 "message": question,
                 "max_tokens": 512,
+                "enable_thinking": enable_thinking,
                 "temperature": 0.7,
             }
 
@@ -55,11 +61,17 @@ def main():
                     reasoning = data.get("reasoning_content")
                     content = data.get("content")
 
-                    if reasoning:
+                    if reasoning and not content:
+                        if not reasoning_started:
+                            print("\n\n****** ANSWER ******\n")
+                            reasoning_started = True
+                        print(reasoning, end="", flush=True)
+                    elif reasoning:
                         if not reasoning_started:
                             print("\n\n****** REASONING ******\n")
                             reasoning_started = True
                         print(reasoning, end="", flush=True)
+                    
 
                     if content:
                         if not answer_started:

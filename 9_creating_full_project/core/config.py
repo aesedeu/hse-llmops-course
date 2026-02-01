@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     MODEL_NAME: str = os.getenv("MODEL_NAME", "Qwen/Qwen3-1.7B") # захардкодим руками имя модели
     if not MODEL_NAME:
         raise RuntimeError("Не указана обязательная переменная окружения MODEL_NAME")
+    LIMIT_EXTRACTION_HISTORY: int = 5
     MAX_TOKENS: pydantic.SkipValidation = os.getenv("MAX_TOKENS", 1024)
     TEMPERATURE: float = os.getenv("TEMPERATURE", 0.7)
 

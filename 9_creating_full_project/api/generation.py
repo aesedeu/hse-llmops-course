@@ -27,7 +27,8 @@ async def full_response(
     try:
         history = await get_last_messages(
             session,
-            conversation_id=body.conversation_id
+            conversation_id=body.conversation_id,
+            limit=settings.LIMIT_EXTRACTION_HISTORY
         )
     except:
         # Если начало диалога
@@ -94,21 +95,25 @@ async def full_response(
     summary="Streaming генерация ответа от LLM",
     dependencies=[Depends(verify_token)],
 )
-async def stream_response(body: GenerationRequest = Body(...)):
-    user_message = body.message
-    custom_prompt = body.prompt
+async def stream_response(
+    body: GenerationRequest = Body(...),
+    session: AsyncSession = Depends(get_db),
+):
+    try:
+        history = await get_last_messages(
+            session,
+            conversation_id=body.conversation_id,
+            limit=settings.LIMIT_EXTRACTION_HISTORY,
+        )
+    except:
+        # Если начало диалога
+        history = None
 
-    messages = []
-
-    if custom_prompt:
-        messages.append({"role": "system", "content": custom_prompt})
-    else:
-        messages.append({"role": "system", "content": settings.SYSTEM_PROMPT})
-
-    if not user_message:
-        raise ValueError("Empty user message")
-
-    messages.append({"role": "user", "content": user_message})
+    messages = build_messages(
+        system_prompt=body.prompt or settings.SYSTEM_PROMPT,
+        history=history,
+        user_message=body.message,
+    )
 
     model_params = {
         "model": body.model,
@@ -117,18 +122,33 @@ async def stream_response(body: GenerationRequest = Body(...)):
             "chat_template_kwargs": {"enable_thinking": body.enable_thinking}
         },
         "max_tokens": body.max_tokens,
-        "stream": True,
+        "stream": True
     }
-
     if body.temperature is not None:
         model_params["temperature"] = body.temperature
 
-    def event_generator():
+    async def event_generator():
+        assistant_content = ""
+        if body.enable_thinking:
+            reasoning_content = ""
+        else:
+            reasoning_content = "disabled_reasoning"
+
         try:
             stream = client.chat.completions.create(**model_params)
 
             for chunk in stream:
                 delta = chunk.choices[0].delta
+
+                # Сборка чанков для сохранения
+                if body.enable_thinking:
+                    content_part = getattr(delta, "content", "")
+                    reasoning_part = getattr(delta, "reasoning_content", "")
+                    assistant_content += content_part or ""
+                    reasoning_content += reasoning_part or ""
+                else:
+                    reasoning_part = getattr(delta, "reasoning_content", "")
+                    assistant_content += reasoning_part or ""
 
                 payload = {
                     "content": getattr(delta, "content", None),
@@ -136,11 +156,20 @@ async def stream_response(body: GenerationRequest = Body(...)):
                     "finish_reason": chunk.choices[0].finish_reason,
                 }
 
-                # SSE format
+                # SSE
                 yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
         except Exception as e:
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
+        finally:
+
+            await save_message(
+                session=session,
+                conversation_id=body.conversation_id,
+                user_content=body.message,
+                assistant_content=assistant_content,
+                reasoning_content=reasoning_content,
+            )
 
     return StreamingResponse(
         event_generator(),
