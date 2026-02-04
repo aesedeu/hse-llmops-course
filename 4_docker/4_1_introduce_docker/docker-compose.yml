@@ -29,6 +29,20 @@ services:
     networks:
       - nginx_network
 
+  nginx_static_3:
+    image: nginx:latest
+    container_name: nginx_static_3
+    volumes:
+      - ./nginx_container_3/index.html:/usr/share/nginx/html/index.html
+    healthcheck:
+      test: ["CMD", "curl", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - nginx_network
+
   nginx_balancer:
     image: nginx:latest
     container_name: nginx_balancer
@@ -46,6 +60,56 @@ services:
       nginx_static_2:
         condition: service_started
         required: true
+
+  node_exporter:
+    image: quay.io/prometheus/node-exporter:v1.8.2
+    container_name: node_exporter
+    ports:
+      - 127.0.0.1:9100:9100
+    command:
+      - "--path.rootfs=/host"
+    restart: unless-stopped
+    networks:
+      - nginx_network
+    volumes:
+      - "/:/host:ro"
+
+  nginx_exporter:
+    image: nginx/nginx-prometheus-exporter:1.1.0
+    container_name: nginx_exporter
+    command:
+      - -nginx.scrape-uri=http://nginx_balancer/stub_status
+    ports:
+      - "9113:9113"
+    depends_on:
+      - nginx_balancer
+    networks:
+      - nginx_network
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    ports:
+      - "9090:9090"
+    networks:
+      - nginx_network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - nginx_network
+    depends_on:
+      - prometheus
 
 networks:
   nginx_network:
