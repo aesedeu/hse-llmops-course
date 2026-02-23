@@ -1,9 +1,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: hse-deployment
+  name: hse-deployment-3
 spec:
-  replicas: 6
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -21,33 +21,34 @@ spec:
       - name: hse-pod
         # image: nginx:latest
         image: aesedeu/nginx-hse-ai:1.0
+        imagePullPolicy: Always
         env:
         - name: POD_NAME # необходимо чтобы в webui отобразились имена POD
           valueFrom:
             fieldRef:
               fieldPath: metadata.name
-        # - name: USERNAME
-        #   valueFrom:
-        #     secretKeyRef:
-        #       name: my-secret
-        #       key: username
-        # - name: PASSWORD
-        #   valueFrom:
-        #     secretKeyRef:
-        #       name: my-secret
-        #       key: password
+        - name: USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: my-secret
+              key: username
+        - name: PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: my-secret
+              key: password
         resources:
           limits:
-            memory: "128Mi"
-            cpu: "500m"
+            memory: "64Mi"
+            cpu: "250m"
         ports:
         - containerPort: 80
-      #   volumeMounts:
-      #   - name: config-volume
-      #     mountPath: /etc/config
-      #     readOnly: true
-      # volumes:
-      # - name: config-volume
-      #   configMap:
-      #     name: my-config
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/config
+          readOnly: true
+      volumes:
+      - name: config-volume
+        configMap:
+          name: my-config
         

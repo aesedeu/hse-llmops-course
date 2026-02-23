@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: hse-deployment-2
 spec:
-  replicas: 6
+  replicas: 4
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -17,14 +17,16 @@ spec:
       labels:
         app: backend
     spec:
+      # nodeSelector:
+      #   load: high
       containers:
       - name: hse-pod-backend
-        # image: nginx:latest
-        image: httpd:latest
+        image: nginx:latest
+        # image: httpd:latest
         resources:
           limits:
-            memory: "128Mi"
-            cpu: "500m"
+            memory: "64Mi"
+            cpu: "250m"
         ports:
         - containerPort: 80
         

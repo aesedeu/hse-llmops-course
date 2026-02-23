@@ -59,6 +59,31 @@ services:
     depends_on:
       - prometheus
 
+  node_exporter:
+    image: quay.io/prometheus/node-exporter:v1.8.2
+    container_name: node_exporter
+    ports:
+      - 127.0.0.1:9100:9100
+    command:
+      - "--path.rootfs=/host"
+    restart: unless-stopped
+    networks:
+      - nginx_network
+    volumes:
+      - "/:/host:ro"
+
+  # nginx_exporter:
+  #   image: nginx/nginx-prometheus-exporter:1.1.0
+  #   container_name: nginx_exporter
+  #   command:
+  #     - -nginx.scrape-uri=http://nginx_balancer/stub_status
+  #   ports:
+  #     - "9113:9113"
+  #   depends_on:
+  #     - nginx_balancer
+  #   networks:
+  #     - nginx_network
+
 networks:
   monitor_net:
     driver: bridge 

@@ -1,15 +1,29 @@
-
 ## Выполняем сборку образа и пуш его в репозиторий
 ---
 ```bash
 docker build --tag=aesedeu/nginx-hse-ai:1.0 --file=Dockerfile .
 docker push aesedeu/nginx-hse-ai:1.0
-minikube image load aesedeu/nginx-hse-ai:1.0
-minikube image load nginx:alpine
+# или
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  -t aesedeu/nginx-hse-ai:1.0 \
+  -f Dockerfile \
+  --push \
+  .
+
+
 
 # для локального запуска можно выполнить
 docker run --rm -p 80:80 aesedeu/nginx-hse-ai:1.0
 ```
+
+
+## Запускаем k8s
+```bash
+make setup
+make update_hosts
+```
+
 
 ## Part 1. Создание pod'ов
 ---
@@ -28,36 +42,32 @@ kubectl apply -f service.yaml
 ```
 Из pod с ubuntu вызываем через curl service. Теперь поднимаем ingress:
 ```bash
-minikube addons enable ingress
 kubectl apply -f ingress.yaml
 minikube tunnel
 ```
-Дописываем в `/etc/hosts`:
-```
-192.168.49.2            hse-ai.ru
-127.0.0.1               hse-ai.ru
-localhost               hse-ai.ru
-```
+В `/etc/hosts` уже должен быть маппинг на IP minikube.
 
-Видим что можем теперь по адресу в браузере переходить и видеть сайт. Затем:
-- Удаляем под и видим что теперь ошибка 503 в браузере
-- Поднимаем под и видим что все еще недоступен
+Видим что можем теперь по адресу в браузере переходить и видеть сайт.
 
 Создаем replicaset:
 ```bash
 kubectl apply -f replicaset.yaml
 ```
-- Нам поможет RS, поднимаем его и видим что у нас 6 подов (2 из POD и 4 из RS). Прилетают разные ответы
+- Нам поможет RS, поднимаем его и видим что у нас 4 пода (2 из POD и 2 из RS)
+- На фронте прилетают разные веб-страницы
 - Удаляем под и видим что он автоматически возвращается
+- Можно поменять количество подов в манифесте `replicaset`
 
 
 ## Part 2. Deployment + service
 ---
 Удаляем все что было выше.
 
-Теперь применяем деплоймент. Можно удалить RS (перемещаем его и под в `move_after_use`)
+Теперь применяем деплоймент.
 ```bash
 cd part_2
+# обновляем ingress
+kubectl apply -f ingress.yaml
 kubectl apply -f deployment.yaml
 kubectl apply -f service.yaml
 ```
@@ -65,13 +75,69 @@ kubectl apply -f service.yaml
 - Меняем образ контейнера, видим постепенно обновление контейнеров
 - Пробуем выполнить откат (при это файл деплоймента не будет изменен) `kubectl rollout undo deployment hse-deployment`
 
+Есть такое понятие как лейблы нод.
+```bash
+kubectl get nodes --show-labels
+
+# Дадим лейбл ноде
+kubectl label nodes minikube-m02 load=high
+
+# Дописываем в деплоймент nodeSelector и выполняем апдейт
+kubectl apply -f deployment.yaml
+# Видим что поды все уехали на ноду. соответствующую селектору
+```
+
 
 ## Part 3. Configmap + Secrets
----
-- Создаем CM и приписываем его в деплоймент (`/etc/config`)
-- Создаем секреты. Для конвертации из base64:
-```
+```bash
+# Останавливаем replicaset
+kubectl delete -f replicaset.yaml
+
+# Создаем CM и приписываем его в деплоймент (`/etc/config`)
+kubectl apply -f configmap.yaml
+
+# Создаем секреты
+kubectl apply -f secrets.yaml
+
+# Для конвертации из base64
 echo -n 'admin' | base64     # → YWRtaW4=
 echo -n 'secret' | base64    # → c2VjcmV0
+
+# Применяем деплоймент
+kubectl apply -f deployment.yaml
+
+# Заходим в ubuntu pod
+curl -s <SERVICE_IP> | grep Pod:
+# Видим что имена подов разные, то есть запросы раскидываются корректно
+
+# Secrets: проваливаемся в поднятые поды и видим что там также есть созданные нами переменные окружения
+# ConfigMap: в подах по пути /etc/config будет созданный конфиг
 ```
-- Прокидываем их в деплоймент
+
+
+## Part 4. Monitoring
+```bash
+cd part_4_monitoring
+
+kubectl apply -f ingress-grafana.yaml
+kubectl apply -f ingress-prometheus.yaml
+
+kubectl create namespace monitoring
+kubectl apply -f grafana-dashboard-configmap.yaml
+
+helm install prometheus prometheus-community/kube-prometheus-stack \
+  --namespace monitoring \
+  --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
+  --set grafana.service.type=LoadBalancer \
+  --set grafana.adminPassword=admin
+```
+
+- Node Exporter автоматически встанут на все ноды
+- В графане коннект к прометеусу: http://prometheus-operated:9090
+- Из коробки в этом чарте сразу есть метрики кластера. В миникубе работают не все дэшборды
+
+Кастомные мониторы для prometheus
+```bash
+kubectl apply -f prometheus-service-monitor.yaml 
+```
+В UI prometheus отобразится ServiceMonitor `vllm-backend-metrics`, но он будет пустой, пока не будет доступен эндопинт с метриками vllm

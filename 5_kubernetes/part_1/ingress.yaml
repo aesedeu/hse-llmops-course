@@ -18,10 +18,3 @@ spec:
             name: hse-service # название сервиса
             port:
               number: 80 # порт сервиса
-      # - pathType: ImplementationSpecific
-      #   path: "/backend(/|$)(.*)"
-      #   backend:
-      #     service:
-      #       name: hse-service-2
-      #       port:
-      #         number: 80
