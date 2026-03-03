@@ -61,17 +61,16 @@ def main():
                     reasoning = data.get("reasoning_content")
                     content = data.get("content")
 
-                    if reasoning and not content:
+                    if reasoning and not enable_thinking:
                         if not reasoning_started:
                             print("\n\n****** ANSWER ******\n")
                             reasoning_started = True
                         print(reasoning, end="", flush=True)
-                    elif reasoning:
+                    elif reasoning and enable_thinking:
                         if not reasoning_started:
                             print("\n\n****** REASONING ******\n")
                             reasoning_started = True
                         print(reasoning, end="", flush=True)
-                    
 
                     if content:
                         if not answer_started:

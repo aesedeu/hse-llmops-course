@@ -10,6 +10,21 @@ uv run python -m vllm.entrypoints.openai.api_server \
     --reasoning-parser deepseek_r1 \
     --trust-remote-code
 
+# или с ризонингом
+uv run python -m vllm.entrypoints.openai.api_server \
+    --model Qwen/Qwen3-1.7B \
+    --port 8080 \
+    --tensor-parallel-size 1 \
+    --max-num-seqs 1 \
+    --max-num-batched-tokens 4096 \
+    --max-model-len 4096 \
+    --reasoning-parser deepseek_r1 \
+    --speculative_config '{"model": "Qwen/Qwen3-0.6B", "num_speculative_tokens": 5}' \
+    --trust-remote-code
+
+# Старт всего проекта
+docker compose up -d
+
 # Если в запросе передать `enable_thinking: false`, то весь ответ будет в `reasoning_content`
 # По дефолту также `true`
 
@@ -18,9 +33,9 @@ curl -X POST http://localhost:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "Qwen/Qwen3-1.7B",
-    "messages": [{"role": "user", "content": "Hello"}],
+    "messages": [{"role": "user", "content": "Say hello 10 times only"}],
     "max_tokens": 256,
-    "extra_body": {"chat_template_kwargs": {"enable_thinking": true}},
+    "extra_body": {"chat_template_kwargs": {"enable_thinking": false}},
     "temperature": 0.7
   }'
 
@@ -28,17 +43,14 @@ curl -X POST http://localhost:8080/v1/chat/completions \
 curl -X POST http://localhost:8000/api/response -H "Content-Type: application/json" -H "Authorization: Bearer qwe" -d '{
     "conversation_id": "test_id_123",
     "model": "Qwen/Qwen3-1.7B",
-    "message": "Say hello in one sentence",
+    "message": "Say hello 10 times only",
     "max_tokens": 256,
-    "enable_thinking": true,
+    "enable_thinking": false,
     "temperature": 0.7
   }'
 
 # cli chat (без истории чата)
 python stream_client.py
-
-# Старт всего проекта
-docker compose up -d
 ```
 
 1. Добавить источник метрик `Prometheus` -> `http://prometheus:9090`

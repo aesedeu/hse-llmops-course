@@ -68,7 +68,7 @@ services:
       - "--path.rootfs=/host"
     restart: unless-stopped
     networks:
-      - nginx_network
+      - monitor_net
     volumes:
       - "/:/host:ro"
 
