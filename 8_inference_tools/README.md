@@ -1,3 +1,5 @@
+# vLLM
+
 ```bash
 # Запуск небольшой LLM
 uv run python -m vllm.entrypoints.openai.api_server \
@@ -43,3 +45,10 @@ curl -X POST http://localhost:8080/v1/chat/completions \
     "temperature": 0.7
   }'
 ```
+
+# Triton
+```bash
+
+```
+
+# MIG
