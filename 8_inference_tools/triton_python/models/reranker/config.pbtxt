@@ -32,6 +32,5 @@ instance_group [
   }
 ]
 
-dynamic_batching { max_queue_delay_microseconds: 100}
 
 version_policy: { all { }}
