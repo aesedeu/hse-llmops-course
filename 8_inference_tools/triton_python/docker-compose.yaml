@@ -4,7 +4,6 @@ services:
   # Тритон для инференса моделей
   triton:
     container_name: triton
-    # image: nvcr.io/nvidia/tritonserver:24.09-py3
     image: aesedeu/triton-inference-custom:v0.1
     ports:
       - 8000:8000  # HTTP endpoint for inference
