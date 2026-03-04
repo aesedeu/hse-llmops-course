@@ -81,6 +81,8 @@ sudo nvidia-smi mig -cgi 19,19,19,19,19,19,19 -C
 
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
+
+uv sync
 ```
 
 # Triton
@@ -92,6 +94,9 @@ bash triton_run_custom.sh
 ```
 
 - Дергаем curl'ом
+
+## BERT
+
 - Создаем дополнительные модели в блокноте, помещаем их в models
 - Останавливаем тритон, запускаем проект docker compose
 - заходим в tensorrt:
@@ -105,7 +110,9 @@ trtexec \
   --optShapes=input_ids:8x128,attention_mask:8x128,token_type_ids:8x128 \
   --maxShapes=input_ids:16x512,attention_mask:16x512,token_type_ids:16x512 \
   --fp16 \
-  --useSpinWait
+  --useSpinWait \
+  --outputIOFormats=fp16:chw \
+  --inputIOFormats=fp16:chw
 
 trtexec --loadEngine=model.plan --dumpLayerInfo
 ```
