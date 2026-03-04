@@ -5,6 +5,7 @@ services:
   triton:
     container_name: triton
     image: aesedeu/triton-inference-custom:v0.1
+    shm_size: '10gb'
     ports:
       - 8000:8000  # HTTP endpoint for inference
       - 8001:8001  # GRPC endpoint for inference

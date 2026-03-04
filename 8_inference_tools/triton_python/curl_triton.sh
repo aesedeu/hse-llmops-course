@@ -1,6 +1,8 @@
 #!/bin/sh
 
 # reranker
+curl -v localhost:8000/v2/models/reranker/ready
+
 curl -X POST \
   "http://localhost:8000/v2/models/reranker/infer" \
   -H "Content-Type: application/json" \
