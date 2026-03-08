@@ -24,10 +24,11 @@ class Settings(BaseSettings):
 
     # LLM Server configuration
     if CONSOLE_LLM:
+        # если API в CLI на хосте
         # LLM_SERVER_URL: str = "http://localhost:8080/v1/chat/completions"
         # LLM_RAW: str = "http://localhost:8080"
 
-        # если вызывать из докер-контейнера
+        # если API в докер-контейнере
         LLM_SERVER_URL: str = "http://host.docker.internal:8080/v1/chat/completions"
         LLM_RAW: str = "http://host.docker.internal:8080"
     else:

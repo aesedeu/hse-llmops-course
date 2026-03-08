@@ -1,3 +1,5 @@
+# Запуск проекта
+
 ```bash
 # Запуск небольшой LLM
 uv run python -m vllm.entrypoints.openai.api_server \
@@ -8,6 +10,18 @@ uv run python -m vllm.entrypoints.openai.api_server \
     --max-num-batched-tokens 4096 \
     --max-model-len 4096 \
     --reasoning-parser deepseek_r1 \
+    --trust-remote-code
+
+# с prefix-cahcing
+uv run python -m vllm.entrypoints.openai.api_server \
+    --model Qwen/Qwen3-1.7B \
+    --port 8080 \
+    --tensor-parallel-size 1 \
+    --max-num-seqs 1 \
+    --max-num-batched-tokens 4096 \
+    --max-model-len 4096 \
+    --reasoning-parser deepseek_r1 \
+    --enable-prefix-caching \
     --trust-remote-code
 
 # или с ризонингом
@@ -24,7 +38,10 @@ uv run python -m vllm.entrypoints.openai.api_server \
 
 # Старт всего проекта
 docker compose up -d
+```
 
+# Запросы
+```bash
 # Если в запросе передать `enable_thinking: false`, то весь ответ будет в `reasoning_content`
 # По дефолту также `true`
 
@@ -35,7 +52,6 @@ curl -X POST http://localhost:8080/v1/chat/completions \
     "model": "Qwen/Qwen3-1.7B",
     "messages": [{"role": "user", "content": "Say hello 10 times only"}],
     "max_tokens": 256,
-    "extra_body": {"chat_template_kwargs": {"enable_thinking": false}},
     "temperature": 0.7
   }'
 
@@ -50,9 +66,10 @@ curl -X POST http://localhost:8000/api/response -H "Content-Type: application/js
   }'
 
 # cli chat (без истории чата)
-python stream_client.py
+uv run stream_client.py
 ```
 
+# Мониторинг
 1. Добавить источник метрик `Prometheus` -> `http://prometheus:9090`
 2. vLLM id дашборда: 24756
 3. Для графика с LLM указать вверху в фильтрах поднятую модель

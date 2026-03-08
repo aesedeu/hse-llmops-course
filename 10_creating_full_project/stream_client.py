@@ -16,6 +16,14 @@ def main():
     enable_thinking = bool(int(input("enable_thinking (1/0): ")))
     print(f"Reasoning mode: {enable_thinking}")
 
+    # Получение имени модели
+
+    MODEL_NAME = requests.get(
+        "http://localhost:8000/models",
+        timeout=10,
+    ).json()['data'][0]['id']
+    print(f"Model: {MODEL_NAME}")
+
     print("Напиши вопрос и нажми Enter")
     print("Для выхода: exit | quit | q | Ctrl+C")
 
@@ -32,7 +40,7 @@ def main():
 
             payload = {
                 "conversation_id": conversation_id,
-                "model": "Qwen/Qwen3-1.7B",
+                "model": MODEL_NAME,
                 "message": question,
                 "max_tokens": 512,
                 "enable_thinking": enable_thinking,
@@ -63,18 +71,18 @@ def main():
 
                     if reasoning and not enable_thinking:
                         if not reasoning_started:
-                            print("\n\n****** ANSWER ******\n")
+                            print(f"\n\n****** ANSWER ({MODEL_NAME}) ******\n")
                             reasoning_started = True
                         print(reasoning, end="", flush=True)
                     elif reasoning and enable_thinking:
                         if not reasoning_started:
-                            print("\n\n****** REASONING ******\n")
+                            print(f"\n\n****** REASONING ({MODEL_NAME}) ******\n")
                             reasoning_started = True
                         print(reasoning, end="", flush=True)
 
                     if content:
                         if not answer_started:
-                            print("\n\n****** ANSWER ******\n")
+                            print(f"\n\n****** ANSWER ({MODEL_NAME}) ******\n")
                             answer_started = True
                         print(content, end="", flush=True)
 

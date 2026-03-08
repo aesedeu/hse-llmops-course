@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "aiogram>=3.25.0",
     "aiohttp>=3.13.2",
+    "bitsandbytes>=0.49.2",
     "fastapi>=0.127.0",
     "gevent>=25.9.1",
     "geventhttpclient>=2.3.9",
@@ -21,6 +22,7 @@ dependencies = [
     "prometheus-fastapi-instrumentator>=7.1.0",
     "pydantic-settings>=2.12.0",
     "scikit-learn>=1.8.0",
+    "sentence-transformers>=5.2.3",
     "sse-starlette>=3.1.1",
     "termcolor>=3.3.0",
     "transformers==4.51.3",
