@@ -36,6 +36,23 @@ uv run python -m vllm.entrypoints.openai.api_server \
     --speculative_config '{"model": "Qwen/Qwen3-0.6B", "num_speculative_tokens": 5}' \
     --trust-remote-code
 
+# более новая версия vllm в контейнере
+docker run -it --rm --name vllm-container \
+  --runtime=nvidia --gpus=all \
+  -v ~/.cache/huggingface:/root/.cache/huggingface \
+  -p 80:8080 \
+  --ipc=host \
+  vllm/vllm-openai:v0.18.0 \
+  Qwen/Qwen3.5-27B \
+  --api-key "aa40eMgqX9S8" \
+  --port 8080 \
+  --tensor-parallel-size 1 \
+  --reasoning-parser qwen3 \
+  --max-num-seqs 8 \
+  --max-num-batched-tokens 56000 \
+  --max-model-len 28000 \
+  --gpu-memory-utilization 0.9
+
 # Старт всего проекта
 docker compose up -d
 ```
