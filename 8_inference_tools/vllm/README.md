@@ -40,7 +40,7 @@ curl -X POST http://localhost:8080/v1/chat/completions \
     "model": "Qwen/Qwen3-1.7B",
     "messages": [{"role": "user", "content": "Hello"}],
     "max_tokens": 256,
-    "extra_body": {"chat_template_kwargs": {"enable_thinking": false}},
+    "chat_template_kwargs": {"enable_thinking": false},
     "temperature": 0.7
   }'
 ```
