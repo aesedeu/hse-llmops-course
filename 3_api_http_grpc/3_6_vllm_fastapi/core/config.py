@@ -14,10 +14,10 @@ class Settings(BaseSettings):
     SYSTEM_PROMPT: str = "You're helpful AI assistant"
 
     # LLM config
-    MODEL_NAME: str = os.getenv("MODEL_NAME", "Qwen/Qwen3-1.7B") # захардкодим руками имя модели
+    MODEL_NAME: str = os.getenv("MODEL_NAME", "unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit")
     if not MODEL_NAME:
         raise RuntimeError("Не указана обязательная переменная окружения MODEL_NAME")
-    MAX_TOKENS: pydantic.SkipValidation = os.getenv("MAX_TOKENS", 1024)
+    MAX_TOKENS: int = int(os.getenv("MAX_TOKENS", 1024))
     TEMPERATURE: float = os.getenv("TEMPERATURE", 0.7)
 
     # LLM Server configuration

@@ -1,8 +1,9 @@
 import requests
 import json
 
-URL = "http://localhost:8000/stream"
+URL = "http://localhost:8000/api/stream"
 TOKEN = "qwe"
+MODEL = "unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit"
 
 headers = {
     "Content-Type": "application/json",
@@ -13,7 +14,9 @@ headers = {
 def main():
     print("Streaming LLM CLI")
     print("Напиши вопрос и нажми Enter")
+    print("Команды: /thinking on, /thinking off, /status")
     print("Для выхода: exit | quit | q | Ctrl+C")
+    enable_thinking = False
 
     while True:
         try:
@@ -26,11 +29,26 @@ def main():
             if not question:
                 continue
 
+            if question.lower() == "/thinking on":
+                enable_thinking = True
+                print("Thinking включен")
+                continue
+
+            if question.lower() == "/thinking off":
+                enable_thinking = False
+                print("Thinking выключен")
+                continue
+
+            if question.lower() == "/status":
+                print(f"Thinking: {'on' if enable_thinking else 'off'}")
+                continue
+
             payload = {
-                "model": "Qwen/Qwen3-1.7B",
+                "model": MODEL,
                 "message": question,
                 "max_tokens": 512,
                 "temperature": 0.7,
+                "enable_thinking": enable_thinking,
             }
 
             reasoning_started = False
@@ -57,7 +75,7 @@ def main():
 
                     if reasoning:
                         if not reasoning_started:
-                            print("\n\n****** REASONING ******\n")
+                            print("\n\n****** THINKING ******\n")
                             reasoning_started = True
                         print(reasoning, end="", flush=True)
 

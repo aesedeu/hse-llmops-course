@@ -10,7 +10,7 @@ from src.auth import verify_token
 from src.logger_config import logger
 from src.input_classes import GenerationRequest
 
-from fastapi import Body, Depends, FastAPI, status
+from fastapi import Body, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
@@ -40,7 +40,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-client = OpenAI(base_url=f"{settings.LLM_RAW}/v1", api_key="EMPTY")
+client = OpenAI(base_url=f"{settings.LLM_RAW}/v1", api_key=settings.AUTH_TOKEN)
+
+
+def _message_part(message, field: str) -> str | None:
+    """Read optional OpenAI-compatible message fields without assuming SDK attrs exist."""
+    value = getattr(message, field, None)
+    if value is not None:
+        return value
+
+    if hasattr(message, "model_extra") and message.model_extra:
+        return message.model_extra.get(field)
+
+    return None
 
 
 @app.post(
@@ -70,24 +82,35 @@ async def full_response(
     }
     if body.temperature is not None:
         model_params["temperature"] = body.temperature
+    if body.enable_thinking is not None:
+        model_params["extra_body"] = {
+            "chat_template_kwargs": {
+                "enable_thinking": body.enable_thinking
+            }
+        }
 
     response = client.chat.completions.create(**model_params)
+    message = response.choices[0].message
+    content = _message_part(message, "content")
+    reasoning_content = _message_part(message, "reasoning_content")
 
-    if response.choices[0].message.content:
+    if content:
         logger.info(
             "\n**REASONING CONTENT:**"
-            + response.choices[0].message.reasoning_content
+            + (reasoning_content or "")
             + "\n**CONTENT:**"
-            + response.choices[0].message.content
+            + content
             + "\n==================================="
             # extra={"message_type": "model_response"}, # for ELK
         )
-    else:
+    elif reasoning_content:
         logger.info(
             "\n**REASONING CONTENT:**"
-            + response.choices[0].message.reasoning_content
+            + reasoning_content
             # extra={"message_type": "model_response"}, # for ELK
         )
+    else:
+        logger.info("\n**EMPTY MODEL RESPONSE**")
 
     return JSONResponse(content=response.to_dict())
 
@@ -109,8 +132,8 @@ async def stream_response(body: GenerationRequest = Body(...)):
     else:
         messages.append({"role": "system", "content": settings.SYSTEM_PROMPT})
 
-    if not user_message:
-        raise ValueError("Empty user message")
+    if not user_message.strip():
+        raise HTTPException(status_code=400, detail="Empty user message")
 
     messages.append({"role": "user", "content": user_message})
 
@@ -123,6 +146,12 @@ async def stream_response(body: GenerationRequest = Body(...)):
 
     if body.temperature is not None:
         model_params["temperature"] = body.temperature
+    if body.enable_thinking is not None:
+        model_params["extra_body"] = {
+            "chat_template_kwargs": {
+                "enable_thinking": body.enable_thinking
+            }
+        }
 
     def event_generator():
         try:
@@ -154,7 +183,7 @@ async def stream_response(body: GenerationRequest = Body(...)):
     tags=["tech"],
     summary="Метрики работы LLM",
 )
-async def metrics():
+async def models():
     logger.info("/metrics")
     async with httpx.AsyncClient(timeout=None) as client:
         response = await client.get(f"{settings.LLM_RAW}/metrics")
@@ -191,5 +220,5 @@ if __name__ == "__main__":
     try:
         uvicorn.run(app="main:app", host=settings.HOST, port=settings.PORT, reload=True)
         logger.info("STARTUP COMPLETED!")
-    except:
-        logger.error("STARTUP FAILED!")
+    except Exception:
+        logger.exception("STARTUP FAILED!")
