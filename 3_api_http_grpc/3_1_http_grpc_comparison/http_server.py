@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 import joblib
@@ -31,4 +31,4 @@ async def classic(data: IncomeData):
 
 
 if __name__ == "__main__":
-    uvicorn.run("http_server:app", host="0.0.0.0", port=8080, reload=True, workers=-1)
+    uvicorn.run("http_server:app", host="0.0.0.0", port=8080, reload=False, workers=1)

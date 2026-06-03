@@ -1,6 +1,23 @@
-# 3.3 HTTP Server Streaming
+# 3.3 HTTP Server Streaming (SSE)
+
+## Что демонстрирует
+- SSE (Server-Sent Events): сервер отправляет поток обновлений клиенту по HTTP.
+- Односторонний стрим: сервер -> клиент.
+
+## Как запустить
 ```bash
+cd 3_api_http_grpc/3_3_http_sse_stream
 python server.py
-python client.py BTC-USD  # Stream Bitcoin prices
-python client.py ETH-USD  # Stream Ethereum prices
+# в другом терминале
+python client.py BTC-USD
+python client.py ETH-USD
 ```
+
+## Как это работает
+- `GET /stream/{symbol}` открывает длительное HTTP-соединение.
+- Сервер каждую секунду отправляет событие `price_update` с JSON в поле `data`.
+- Клиент читает входящие строки формата SSE и печатает обновления.
+
+## Когда использовать SSE
+- Нужны простые пуш-обновления от сервера без двустороннего канала.
+- Хорошо подходит для браузеров и дешёвых real-time фидов.

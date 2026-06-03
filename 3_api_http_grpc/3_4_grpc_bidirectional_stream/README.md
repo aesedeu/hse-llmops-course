@@ -1,15 +1,26 @@
 # 3.4 Bidirectional gRPC Streaming
-Advanced gRPC streaming implementation:
-- Bidirectional streaming between client and server
-- Chat-like application example
-- Real-time communication patterns
 
+## Что демонстрирует
+- Двунаправленный поток в gRPC: и клиент, и сервер могут отправлять сообщения параллельно.
+- Пример: чат-комната.
+
+## Как запустить
 ```bash
+cd 3_api_http_grpc/3_4_grpc_bidirectional_stream
 python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. chat.proto
 python server.py
 
-# terminal 1:
+# терминал 1
 python client.py
-# terminal 2:
+# терминал 2
 python client.py
 ```
+
+## Как это работает
+- `rpc Chat(stream ChatMessage) returns (stream ChatMessage)` описывает bidi stream.
+- Клиентский поток отправляет введённые сообщения.
+- Сервер ретранслирует сообщения всем подключённым клиентам.
+
+## Что обсудить со студентами
+- Это паттерн для чатов, совместного редактирования, online-игр.
+- Важно управлять отключениями, backpressure и потокобезопасностью.

@@ -2,17 +2,19 @@ import aiohttp
 import asyncio
 import time
 
-N = 100000
+N = 5000
+CONCURRENCY = 200
 
-async def send_request(session):
+
+async def send_request(session, sem):
     try:
-        async with session.post(
-            "http://localhost:8080/classic", json={"a": 1, "b": 2, "c": 3}
-        ) as response:
-            if response.status == 200:
-                result = await response.json()
-                return result
-            else:
+        async with sem:
+            async with session.post(
+                "http://localhost:8080/classic", json={"a": 1, "b": 2, "c": 3}
+            ) as response:
+                if response.status == 200:
+                    result = await response.json()
+                    return result
                 print(
                     f"Request failed with status {response.status}, body: {await response.text()}"
                 )
@@ -21,20 +23,24 @@ async def send_request(session):
 
 
 async def main():
-    """Основная функция для отправки асинхронных запросов."""
+    """Отправка большого числа HTTP-запросов с ограничением параллелизма."""
     tasks = []
+    sem = asyncio.Semaphore(CONCURRENCY)
     async with aiohttp.ClientSession() as session:
         for i in range(N):
-            task = asyncio.create_task(send_request(session))
+            task = asyncio.create_task(send_request(session, sem))
             tasks.append(task)
 
-        # Ожидаем завершения всех задач
         responses = await asyncio.gather(*tasks, return_exceptions=True)
 
-        # Обработка результатов
+        ok = 0
         for i, response in enumerate(responses):
             if isinstance(response, Exception):
                 print(f"Error in request {i + 1}: {response}")
+            elif response is not None:
+                ok += 1
+
+        print(f"Successful requests: {ok}/{N}")
 
 
 start_time = time.time()

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from sse_starlette.sse import EventSourceResponse
 import asyncio
 import json
-import requests
+import httpx
 from datetime import datetime
 
 app = FastAPI()
@@ -10,12 +10,13 @@ app = FastAPI()
 async def fetch_price(symbol: str) -> dict:
     """Fetch price from Coinbase API"""
     try:
-        response = requests.get(f'https://api.coinbase.com/v2/prices/{symbol}/spot')
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(f"https://api.coinbase.com/v2/prices/{symbol}/spot")
         if response.status_code == 200:
             data = response.json()
             return {
-                "symbol": symbol,
-                "price": float(data['data']['amount']),
+                "symbol": symbol.upper(),
+                "price": float(data["data"]["amount"]),
                 "timestamp": datetime.now().isoformat()
             }
     except Exception as e:

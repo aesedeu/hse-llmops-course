@@ -4,23 +4,25 @@ import time
 import model_pb2, model_pb2_grpc
 
 SERVER_ADDRESS = "localhost:50051"
-N = 100000
+N = 5000
+CONCURRENCY = 200
 
 
-async def call_predict(stub, request_id):
-    request = model_pb2.PredictRequest(
-        features=[1.1313123123123123123, 2.1313123123123123123, 3.1313123123123123123]
-    )
-    response = await stub.Predict(request) # serialize to binary (RPC)
+async def call_predict(stub, sem):
+    async with sem:
+        request = model_pb2.PredictRequest(
+            features=[1.13, 2.13, 3.13]
+        )
+        await stub.Predict(request)
 
 
 async def main():
     async with grpc.aio.insecure_channel(SERVER_ADDRESS) as channel:
-        stub = model_pb2_grpc.ModelServiceStub(channel) # wrapper
+        stub = model_pb2_grpc.ModelServiceStub(channel)
+        sem = asyncio.Semaphore(CONCURRENCY)
 
         start = time.perf_counter()
-
-        tasks = [call_predict(stub, i) for i in range(N)]
+        tasks = [call_predict(stub, sem) for _ in range(N)]
         await asyncio.gather(*tasks)
 
         end = time.perf_counter()
