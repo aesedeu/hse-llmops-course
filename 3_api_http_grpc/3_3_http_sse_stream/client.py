@@ -1,11 +1,13 @@
 import requests
 import json
+import os
 import sys
 from datetime import datetime
 
 def stream_prices(symbol: str):
     """Connect to SSE endpoint and display price updates in console"""
-    url = f"http://localhost:8000/stream/{symbol}"
+    base_url = os.getenv("SSE_URL", "http://localhost:8000")  # SSE_URL=http://localhost:8001
+    url = f"{base_url}/stream/{symbol}"
     
     print(f"Connecting to price stream for {symbol}...")
     print("Press Ctrl+C to stop")

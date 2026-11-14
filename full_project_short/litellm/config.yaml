@@ -1,0 +1,13 @@
+litellm_settings:
+  drop_params: true
+
+# Single model, fully driven by env vars (see .env). No need to edit this file
+# to switch model / address / token — change MODEL_NAME / LLM_API_BASE /
+# LLM_API_KEY / LLM_PROVIDER in .env instead.
+model_list:
+  - model_name: os.environ/MODEL_NAME
+    litellm_params:
+      model: os.environ/MODEL_NAME
+      custom_llm_provider: os.environ/LLM_PROVIDER   # e.g. hosted_vllm
+      api_base: os.environ/LLM_API_BASE
+      api_key: os.environ/LLM_API_KEY

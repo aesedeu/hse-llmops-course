@@ -11,11 +11,14 @@ sentences_1 = ["What is BGE M3?", "Defination of BM25"]
 class TritonPythonModel:
     def initialize(self, args):
         model_path = "BAAI/bge-m3"
+        # GPU, если есть (сервер с NVIDIA); иначе CPU (например, Docker на Mac)
+        use_cuda = torch.cuda.is_available()
         self.model = BGEM3FlagModel(
             model_name_or_path=model_path,
-            normalize_embeddings=True
+            normalize_embeddings=True,
+            use_fp16=use_cuda,                     # fp16 только на GPU; на CPU — fp32
+            devices="cuda:0" if use_cuda else "cpu",
         )
-        self.model.model = self.model.model.to("cuda")
 
     def execute(self, requests):
         responses = []

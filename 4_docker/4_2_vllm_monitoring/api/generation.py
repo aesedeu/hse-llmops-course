@@ -12,6 +12,12 @@ from src.logger_config import logger
 generation_router = APIRouter(prefix="/api")
 
 
+def get_reasoning(obj) -> str | None:
+    """Рассуждения модели: в свежих vLLM поле называется `reasoning`,
+    в старых (и в части других серверов) — `reasoning_content`."""
+    return getattr(obj, "reasoning", None) or getattr(obj, "reasoning_content", None)
+
+
 @generation_router.post(
     "/response",
     tags=["direct llm"],
@@ -38,21 +44,23 @@ async def full_response(body: GenerationRequest = Body(...)):
     if body.temperature is not None:
         model_params["temperature"] = body.temperature
 
-    response = client.chat.completions.create(**model_params)
+    response = await client.chat.completions.create(**model_params)
 
-    if response.choices[0].message.content:
+    message = response.choices[0].message
+    reasoning = get_reasoning(message) or ""
+    if message.content:
         logger.info(
             "\n**REASONING CONTENT:**"
-            + response.choices[0].message.reasoning_content
+            + reasoning
             + "\n**CONTENT:**"
-            + response.choices[0].message.content
+            + message.content
             + "\n==================================="
             # extra={"message_type": "model_response"}, # for ELK
         )
     else:
         logger.info(
             "\n**REASONING CONTENT:**"
-            + response.choices[0].message.reasoning_content
+            + reasoning
             # extra={"message_type": "model_response"}, # for ELK
         )
 
@@ -91,24 +99,33 @@ async def stream_response(body: GenerationRequest = Body(...)):
     if body.temperature is not None:
         model_params["temperature"] = body.temperature
 
-    def event_generator():
+    async def event_generator():
+        stream = None
         try:
-            stream = client.chat.completions.create(**model_params)
+            stream = await client.chat.completions.create(**model_params)
 
-            for chunk in stream:
+            async for chunk in stream:
+                if not chunk.choices:  # служебные чанки (например, usage) без choices
+                    continue
                 delta = chunk.choices[0].delta
 
                 payload = {
                     "content": getattr(delta, "content", None),
-                    "reasoning_content": getattr(delta, "reasoning_content", None),
+                    "reasoning_content": get_reasoning(delta),
                     "finish_reason": chunk.choices[0].finish_reason,
                 }
 
                 # SSE format
                 yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
 
         except Exception as e:
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
+        finally:
+            # клиент отключился или поток закончился: закрываем соединение с vLLM,
+            # чтобы сервер прервал генерацию и освободил KV-cache
+            if stream is not None:
+                await stream.close()
 
     return StreamingResponse(
         event_generator(),

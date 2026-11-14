@@ -1,0 +1,59 @@
+# Тот же php-скрипт, что в registry.k8s.io/hpa-example (жжёт CPU на каждый запрос).
+# Сам hpa-example собран только под amd64 — на arm64-нодах (Apple Silicon: minikube qemu/docker)
+# падает с "exec format error". Поэтому берём мультиарх php:apache и подкладываем index.php из ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: php-apache-index
+data:
+  index.php: |
+    <?php
+      $x = 0.0001;
+      for ($i = 0; $i <= 1000000; $i++) {
+        $x += sqrt($x);
+      }
+      echo "OK!";
+    ?>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: php-apache
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: php-apache
+  template:
+    metadata:
+      labels:
+        app: php-apache
+    spec:
+      containers:
+        - name: php-apache
+          image: php:8.3-apache   # мультиарх (amd64 + arm64)
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 200m        # requests обязателен — HPA считает % от него
+            limits:
+              cpu: 500m
+          volumeMounts:
+            - name: index
+              mountPath: /var/www/html
+              readOnly: true
+      volumes:
+        - name: index
+          configMap:
+            name: php-apache-index
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: php-apache
+spec:
+  selector:
+    app: php-apache
+  ports:
+    - port: 80

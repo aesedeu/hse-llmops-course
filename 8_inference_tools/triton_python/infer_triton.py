@@ -15,7 +15,9 @@ class InferenceLLMModule:
     def __init__(self) -> None:
         """Initialize."""
         self.url = os.environ.get("TRITON_SERVER_URL", "localhost:8001")
-        self.triton_client = grpcclient.InferenceServerClient(url=self.url)
+        # aio-клиент привязывается к event loop, в котором создан, поэтому создаём его лениво —
+        # при первом запросе, внутри работающего цикла (FastAPI, Jupyter, asyncio.run)
+        self.triton_client = None
         self.tokenizer = BertTokenizer.from_pretrained("ai-forever/ruBert-base")
 
     async def infer_text(
@@ -49,9 +51,11 @@ class InferenceLLMModule:
         inputs[2].set_data_from_numpy(token_type_ids)
 
         # Outputs
-        outputs = [grpcclient.InferRequestedOutput("pooler_output")]
+        outputs = [grpcclient.InferRequestedOutput("output")]  # имя выхода в config.pbtxt
 
         # Inference
+        if self.triton_client is None:
+            self.triton_client = grpcclient.InferenceServerClient(url=self.url)
         results = await self.triton_client.infer(
             model_name=model_name,
             inputs=inputs,
@@ -59,7 +63,7 @@ class InferenceLLMModule:
         )
 
         # Get output
-        output = results.as_numpy("pooler_output")
+        output = results.as_numpy("output")
         embedding = output[0][0]  # CLS токен — [batch, seq_len, hidden] → [hidden]
 
         return {

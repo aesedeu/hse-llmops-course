@@ -1565,8 +1565,8 @@
                         "type": "prometheus",
                         "uid": "bfbx4j0wd6igwd"
                     },
-                    "expr": "vllm:num_requests_swapped{model_name=\"$model_name\"}",
-                    "legendFormat": "Swapped",
+                    "expr": "rate(vllm:num_preemptions_total{model_name=\"$model_name\"}[$__rate_interval])",
+                    "legendFormat": "Preemptions/s",
                     "refId": "C"
                 }
             ],

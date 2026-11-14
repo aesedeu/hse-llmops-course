@@ -22,9 +22,9 @@ input [
 
 output [
   {
-    name: "pooler_output"
+    name: "output"              # имя выхода из torch.onnx.export (output_names) в create_more_models.ipynb
     data_type: TYPE_FP32
-    dims: [ -1, 768 ]  # [seq_len, hidden_size]
+    dims: [ -1, 768 ]  # last_hidden_state: [seq_len, hidden_size]; батч-измерение Triton добавляет сам
   }
 ]
 
@@ -36,6 +36,6 @@ dynamic_batching {
 instance_group [
   {
     count: 1
-    kind: KIND_GPU
+    kind: KIND_AUTO  # GPU, если он есть, иначе CPU — так модель грузится и на Mac
   }
 ]

@@ -1,43 +1,39 @@
 import logging
-import os
-from typing import Annotated
-import pydantic
-from pydantic_settings import BaseSettings
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    DEV_MODE: bool = os.getenv("DEV_MODE", True)
-    CONSOLE_LLM: bool = os.getenv("CONSOLE_LLM", True)
-    AUTH_TOKEN: str = "qwe"
-    LOGGING: Annotated[str, pydantic.SkipValidation] = logging.INFO
+    """Настройки шлюза.
+
+    Любое поле переопределяется переменной окружения с тем же именем или файлом .env, например:
+        LLM_RAW=http://localhost:8080 MODEL_NAME=qwen3.5-9b python main.py
+    """
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    DEV_MODE: bool = True
+    AUTH_TOKEN: str = "qwe"  # Bearer-токен, который шлюз ждёт от СВОИХ клиентов
+    LOGGING: int | str = logging.INFO
 
     SYSTEM_PROMPT: str = "You're helpful AI assistant"
 
     # LLM config
-    MODEL_NAME: str = os.getenv("MODEL_NAME", "unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit")
-    if not MODEL_NAME:
-        raise RuntimeError("Не указана обязательная переменная окружения MODEL_NAME")
-    MAX_TOKENS: int = int(os.getenv("MAX_TOKENS", 1024))
-    TEMPERATURE: float = os.getenv("TEMPERATURE", 0.7)
+    # пусто -> при старте шлюз спросит GET {LLM_RAW}/v1/models и возьмёт первую модель
+    MODEL_NAME: str = ""
+    MAX_TOKENS: int = 1024
+    TEMPERATURE: float = 0.7
 
-    # LLM Server configuration
-    if CONSOLE_LLM:
-        LLM_SERVER_URL: str = "http://localhost:8080/v1/chat/completions"
-        LLM_RAW: str = "http://localhost:8080"
-
-        # если вызывать из докер-контейнера
-        # LLM_SERVER_URL: str = "http://host.docker.internal:8080/v1/chat/completions"
-        # LLM_RAW: str = "http://host.docker.internal:8080"
-    else:
-        LLM_SERVER_URL: str = "http://vllm:8080/v1/chat/completions"
-        LLM_RAW: str = "http://vllm:8080"
+    # LLM server: любой OpenAI-совместимый (vLLM, vllm-metal, SGLang, llama.cpp, Ollama ...)
+    LLM_RAW: str = "http://localhost:8080"
+    # если шлюз в docker-контейнере, а LLM на хосте: LLM_RAW=http://host.docker.internal:8080
+    # если оба в docker compose: LLM_RAW=http://vllm:8080
+    LLM_API_KEY: str = "qwe"  # ключ LLM-сервера (vllm serve --api-key qwe); без --api-key подойдёт любой
+    LLM_TIMEOUT: float = 300.0  # секунд на один запрос к LLM
 
     # FastAPI configuration
-    HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = os.getenv("PORT", 8000)
-
-    class Config:
-        env_file = ".env"
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
 
 
 settings = Settings()

@@ -11,6 +11,15 @@ fi
 
 echo "🎯 IP Minikube: $MINIKUBE_IP"
 
+# docker-драйвер на macOS: IP minikube (192.168.49.x) с хоста недоступен,
+# ingress доступен на 127.0.0.1 через `minikube tunnel`. Переопределить: HOSTS_IP=... make update_hosts
+if [ -z "$HOSTS_IP" ] && [ "$(uname)" = "Darwin" ] && \
+   minikube profile list -o json 2>/dev/null | grep -q '"Driver":"docker"'; then
+    HOSTS_IP=127.0.0.1
+    echo "ℹ️  docker-драйвер на macOS → пишем 127.0.0.1 (держите открытым minikube tunnel)"
+fi
+MINIKUBE_IP="${HOSTS_IP:-$MINIKUBE_IP}"
+
 # Временный файл
 TEMP_HOSTS=$(mktemp)
 

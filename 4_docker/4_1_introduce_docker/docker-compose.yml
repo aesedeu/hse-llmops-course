@@ -1,50 +1,51 @@
-version: '3.8'
-
 services:
   nginx_static_1:
-    image: nginx:latest
+    image: nginx:1.30
     container_name: nginx_static_1
     volumes:
       - ./nginx_container_1/index.html:/usr/share/nginx/html/index.html
     healthcheck:
-      test: ["CMD", "curl", "localhost"]
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost/"]  # -f: код 4xx/5xx = unhealthy
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 10s
+      start_interval: 2s  # частые проверки на старте -> быстрее становится healthy
     networks:
       - nginx_network
 
   nginx_static_2:
-    image: nginx:latest
+    image: nginx:1.30
     container_name: nginx_static_2
     volumes:
       - ./nginx_container_2/index.html:/usr/share/nginx/html/index.html
     healthcheck:
-      test: ["CMD", "curl", "localhost"]
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost/"]  # -f: код 4xx/5xx = unhealthy
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 10s
+      start_interval: 2s  # частые проверки на старте -> быстрее становится healthy
     networks:
       - nginx_network
 
   nginx_static_3:
-    image: nginx:latest
+    image: nginx:1.30
     container_name: nginx_static_3
     volumes:
       - ./nginx_container_3/index.html:/usr/share/nginx/html/index.html
     healthcheck:
-      test: ["CMD", "curl", "localhost"]
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost/"]  # -f: код 4xx/5xx = unhealthy
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 10s
+      start_interval: 2s  # частые проверки на старте -> быстрее становится healthy
     networks:
       - nginx_network
 
   nginx_balancer:
-    image: nginx:latest
+    image: nginx:1.30
     container_name: nginx_balancer
     ports:
       - "80:80"
@@ -53,16 +54,19 @@ services:
       - ./nginx_balancer/static:/var/static:ro
     networks:
       - nginx_network
-    depends_on:
+    depends_on:  # nginx резолвит имена upstream при старте -> ждём, пока бэкенды станут healthy
       nginx_static_1:
-        condition: service_started
+        condition: service_healthy
         required: true
       nginx_static_2:
-        condition: service_started
+        condition: service_healthy
+        required: true
+      nginx_static_3:
+        condition: service_healthy
         required: true
 
   node_exporter:
-    image: quay.io/prometheus/node-exporter:v1.8.2
+    image: quay.io/prometheus/node-exporter:v1.12.1
     container_name: node_exporter
     ports:
       - 127.0.0.1:9100:9100
@@ -75,10 +79,10 @@ services:
       - "/:/host:ro"
 
   nginx_exporter:
-    image: nginx/nginx-prometheus-exporter:1.1.0
+    image: nginx/nginx-prometheus-exporter:1.5.3
     container_name: nginx_exporter
     command:
-      - -nginx.scrape-uri=http://nginx_balancer/stub_status
+      - --nginx.scrape-uri=http://nginx_balancer/stub_status  # формат с одним дефисом устарел
     ports:
       - "9113:9113"
     depends_on:
@@ -87,7 +91,7 @@ services:
       - nginx_network
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.15.1
     container_name: prometheus
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
@@ -99,7 +103,7 @@ services:
       - nginx_network
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.0
     container_name: grafana
     ports:
       - "3000:3000"

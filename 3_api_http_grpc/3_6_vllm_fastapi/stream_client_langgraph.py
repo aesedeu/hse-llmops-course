@@ -1,4 +1,5 @@
 import json
+import os
 from typing import Annotated
 from typing_extensions import TypedDict
 
@@ -8,9 +9,10 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph, add_messages
 
-URL = "http://localhost:8000/api/stream"
-TOKEN = "qwe"
-MODEL = "unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit"
+# адрес шлюза, токен и модель берём из окружения (по умолчанию — локальный шлюз из main.py)
+URL = os.getenv("GATEWAY_URL", "http://localhost:8000/api") + "/stream"
+TOKEN = os.getenv("AUTH_TOKEN", "qwe")
+MODEL = os.getenv("MODEL_NAME")  # None -> шлюз подставит свою модель по умолчанию
 
 HEADERS = {
     "Content-Type": "application/json",
@@ -58,13 +60,14 @@ def chat_node(state: ChatState) -> ChatState:
         raise ValueError("Last message must be HumanMessage")
 
     payload = {
-        "model": MODEL,
         "message": last_message.content,
         "prompt": build_history_prompt(messages),
         "max_tokens": 512,
         "temperature": 0.7,
         "enable_thinking": enable_thinking,
     }
+    if MODEL:
+        payload["model"] = MODEL
 
     reasoning_parts: list[str] = []
     answer_parts: list[str] = []
@@ -76,7 +79,10 @@ def chat_node(state: ChatState) -> ChatState:
             if not line or not line.startswith(b"data: "):
                 continue
 
-            data = json.loads(line[len(b"data: "):])
+            raw = line[len(b"data: "):]
+            if raw == b"[DONE]":  # конец потока, как в OpenAI API
+                break
+            data = json.loads(raw)
 
             if "error" in data:
                 raise RuntimeError(data["error"])

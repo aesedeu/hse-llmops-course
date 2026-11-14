@@ -1,42 +1,91 @@
-version: '3.8'
+# Стек: [vllm] -> fastapi (gateway) -> prometheus -> grafana
+# Без NVIDIA GPU:  docker compose up -d                 (LLM-сервер на хосте :8080 или внешний API, см. .env.example)
+# С NVIDIA GPU:    echo "LLM_RAW=http://vllm:8080" > .env && docker compose --profile gpu up -d
 
 services:
+  vllm:
+    image: vllm/vllm-openai:v0.32.0      # фиксируем версию, а не latest
+    container_name: vllm
+    profiles: ["gpu"]                     # сервис стартует только с --profile gpu
+    command:                              # ENTRYPOINT образа = `vllm serve`, дальше — модель и флаги
+      - Qwen/Qwen3-1.7B
+      - --port=8080
+      - --max-model-len=4096
+      - --max-num-seqs=8
+      - --gpu-memory-utilization=0.85
+      - --reasoning-parser=qwen3
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+    volumes:
+      - ${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface   # кэш весов переживает пересоздание контейнера
+    ipc: host                             # общая память для PyTorch (или shm_size: 8g)
+    ports:
+      - "8080:8080"
+    deploy:
+      resources:
+        reservations:
+          devices:                        # = docker run --gpus all (нужен NVIDIA Container Toolkit)
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 300s                  # скачивание весов + загрузка модели + CUDA graphs
+      start_interval: 5s
+    networks:
+      - monitor_net
+
   fastapi:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: fastapi_app
-    volumes:
+    env_file:
+      - path: .env                        # LLM_RAW, LLM_API_KEY, MODEL_NAME (см. .env.example)
+        required: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # на Linux; в Docker Desktop имя есть и так
+    volumes:                              # bind mounts кода -> uvicorn --reload подхватывает правки без пересборки
       - ./main.py:/app/main.py
       - ./core:/app/core
       - ./src:/app/src
       - ./api:/app/api
-    command: ["uv", "run", "main.py"]
     ports:
       - "8000:8000"
+    restart: unless-stopped               # перезапуск после падения процесса / ребута Docker (при reload=True
+                                          # ошибка старта не роняет контейнер -> docker compose restart fastapi)
+    depends_on:
+      vllm:
+        condition: service_healthy
+        required: false                   # без --profile gpu сервиса vllm нет — это нормально
     networks:
       - monitor_net
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.15.1
     container_name: prometheus
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # node_exporter на хосте
     ports:
       - "9090:9090"
     networks:
       - monitor_net
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.0
     container_name: grafana
     ports:
       - "3000:3000"
     volumes:
-      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
-      - ./grafana/dashboards:/var/lib/grafana/dashboards
+      - ./grafana/provisioning:/etc/grafana/provisioning   # datasource Prometheus + провайдер дашбордов
+      - ./grafana/dashboards:/var/lib/grafana/dashboards   # vllm.json, fa.json, node.json
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_USERS_ALLOW_SIGN_UP=false
@@ -47,4 +96,4 @@ services:
 
 networks:
   monitor_net:
-    driver: bridge 
+    driver: bridge

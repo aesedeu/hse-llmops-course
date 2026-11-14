@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from sse_starlette.sse import EventSourceResponse
 import asyncio
 import json
+import os
 import httpx
 from datetime import datetime
 
@@ -41,4 +42,5 @@ async def stream_prices(symbol: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000) 
+    # порт можно переопределить: PORT=8001 python server.py
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", 8000))) 

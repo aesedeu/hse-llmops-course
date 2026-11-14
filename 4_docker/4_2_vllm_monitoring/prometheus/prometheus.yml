@@ -2,16 +2,21 @@ global:
   scrape_interval: 5s
 
 scrape_configs:
+  # Метрики vLLM (/metrics) забираем через прокси-эндпоинт gateway: так одинаково работает
+  # и vLLM в compose (http://vllm:8080), и vLLM на хосте (host.docker.internal:8080).
+  # Ключевые: vllm:num_requests_running / _waiting, vllm:kv_cache_usage_perc,
+  # vllm:time_to_first_token_seconds, vllm:inter_token_latency_seconds, vllm:e2e_request_latency_seconds
   - job_name: 'llm-metrics'
     metrics_path: /llm_metrics  # прокси для vllm метрик
     static_configs:
       - targets: ['fastapi:8000']
-  
+
   - job_name: 'gateway-metrics'
     metrics_path: /metrics     # стандартные метрики FastAPI + кастомные
     static_configs:
       - targets: ['fastapi:8000']
-  
+
+  # node_exporter на хосте: macOS — brew services start node_exporter, Linux — пакет prometheus-node-exporter
   - job_name: 'node-exporter'
     metrics_path: /metrics
     static_configs:

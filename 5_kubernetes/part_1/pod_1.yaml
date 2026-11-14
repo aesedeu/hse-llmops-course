@@ -7,7 +7,12 @@ metadata:
 spec:
   containers:
   - name: hse-pod-1
-    image: aesedeu/nginx-hse-ai:1.0  
+    image: aesedeu/nginx-hse-ai:1.0
+    env:
+    - name: POD_NAME   # имя пода попадает в страницу (curl ... | grep Pod:)
+      valueFrom:
+        fieldRef:
+          fieldPath: metadata.name
     resources:
       requests:
         memory: "64Mi"

@@ -4,9 +4,8 @@ metadata:
   name: hse-ingress
   labels:
     name: hse-ingress
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /$2
 spec:
+  ingressClassName: nginx   # контроллер из аддона minikube ingress
   rules:
   - host: hse-ai.ru
     http:

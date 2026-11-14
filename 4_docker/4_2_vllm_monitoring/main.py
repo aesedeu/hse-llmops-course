@@ -50,7 +50,7 @@ app.add_middleware(
     summary="Метрики работы LLM",
 )
 async def metrics():
-    async with httpx.AsyncClient(timeout=None) as client:
+    async with httpx.AsyncClient(timeout=None, headers=settings.llm_headers) as client:
         response = await client.get(f"{settings.LLM_RAW}/metrics")
         response.raise_for_status()
 
@@ -64,7 +64,7 @@ async def metrics():
 )
 async def metrics():
     logger.info("/models")
-    async with httpx.AsyncClient(timeout=None) as client:
+    async with httpx.AsyncClient(timeout=None, headers=settings.llm_headers) as client:
         response = await client.get(f"{settings.LLM_RAW}/v1/models")
         response.raise_for_status()
 

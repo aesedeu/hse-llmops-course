@@ -2,6 +2,7 @@ from fastapi import FastAPI, Query, HTTPException
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 import joblib
+import os
 import uvicorn
 import asyncio
 import numpy as np
@@ -47,7 +48,7 @@ if __name__ == "__main__":
     uvicorn.run(
         "app:app",
         host="0.0.0.0",
-        port=8080,
+        port=int(os.environ.get("APP_PORT", 8080)),  # на Mac 8080 часто занят vLLM: APP_PORT=8090
         reload=True,
         workers=1
     )

@@ -19,7 +19,12 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: httpd:latest
+          image: aesedeu/nginx-hse-ai:1.0
+          env:
+          - name: POD_NAME   # имя пода попадает в страницу (curl ... | grep Pod:)
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
           resources:
             requests:
               memory: "64Mi"

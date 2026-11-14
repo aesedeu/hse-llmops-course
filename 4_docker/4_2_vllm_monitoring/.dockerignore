@@ -1,0 +1,13 @@
+# не тащим в контекст сборки локальное окружение, кэши и секреты
+.venv/
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
+.env
+.git/
+# конфиги мониторинга и скрипты запуска vLLM в образ gateway не нужны
+grafana/
+prometheus/
+*.sh
+docker-compose.yml
+requirements.txt

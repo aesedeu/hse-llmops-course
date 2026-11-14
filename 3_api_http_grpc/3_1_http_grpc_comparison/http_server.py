@@ -22,13 +22,23 @@ class TextInput(BaseModel):
     text: str
 
 
-app = FastAPI(lifespan=startup)
+app = FastAPI(
+    lifespan=startup,
+    title='Привет от HSE!'
+)
 
-@app.post("/classic")
+
+@app.get("/", description='hi there')
+async def root():
+    return "ПРИВЕТЫ!"
+
+
+@app.post("/classic", description="Что-то делает эта ручка")
 async def classic(data: IncomeData):
-    res = float(model.predict([[data.a, data.b, data.c]])[0])
+    # res = float(model.predict([[data.a, data.b, data.c]])[0])
+    res = 1 + 0.1 * data.a + 0.2 * data.b + 0.3 * data.c
     return {"detail": res}
 
 
 if __name__ == "__main__":
-    uvicorn.run("http_server:app", host="0.0.0.0", port=8080, reload=False, workers=1)
+    uvicorn.run("http_server:app", host="0.0.0.0", port=8080, reload=True, workers=1)

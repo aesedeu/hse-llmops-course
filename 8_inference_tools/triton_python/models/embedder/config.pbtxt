@@ -20,18 +20,19 @@ output [
   {
     name: "embeddings"
     data_type: TYPE_FP32
-    dims: [ -1 ]
+    dims: [ -1, 1024 ]  # [число текстов, размер dense-вектора bge-m3]
   }
 ]
 
 instance_group [
   {
     count: 1
-    kind: KIND_GPU
-    gpus: [ 0 ]
+    kind: KIND_AUTO  # GPU, если он есть (по экземпляру на GPU), иначе CPU — так модель грузится и на Mac
   }
 ]
 
-dynamic_batching { max_queue_delay_microseconds: 100}
+# dynamic_batching не используем: при max_batch_size: 0 Triton не объединяет запросы
+# (каждый запрос — «батч» из одного), очередь лишь добавляет задержку.
+# Батч здесь — это список texts внутри одного запроса.
 
 version_policy: { all { }}

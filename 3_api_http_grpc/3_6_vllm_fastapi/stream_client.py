@@ -1,9 +1,12 @@
-import requests
 import json
+import os
 
-URL = "http://localhost:8000/api/stream"
-TOKEN = "qwe"
-MODEL = "unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit"
+import requests
+
+# адрес шлюза, токен и модель берём из окружения (по умолчанию — локальный шлюз из main.py)
+URL = os.getenv("GATEWAY_URL", "http://localhost:8000/api") + "/stream"
+TOKEN = os.getenv("AUTH_TOKEN", "qwe")
+MODEL = os.getenv("MODEL_NAME")  # None -> шлюз подставит свою модель по умолчанию
 
 headers = {
     "Content-Type": "application/json",
@@ -44,12 +47,13 @@ def main():
                 continue
 
             payload = {
-                "model": MODEL,
                 "message": question,
                 "max_tokens": 512,
                 "temperature": 0.7,
                 "enable_thinking": enable_thinking,
             }
+            if MODEL:
+                payload["model"] = MODEL
 
             reasoning_started = False
             answer_started = False
@@ -64,7 +68,10 @@ def main():
                     if not line.startswith(b"data: "):
                         continue
 
-                    data = json.loads(line[len(b"data: ") :])
+                    raw = line[len(b"data: ") :]
+                    if raw == b"[DONE]":  # конец потока, как в OpenAI API
+                        break
+                    data = json.loads(raw)
 
                     if "error" in data:
                         print("\n[ERROR]", data["error"])

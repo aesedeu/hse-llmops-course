@@ -25,13 +25,14 @@ async def startup_checkup(app: FastAPI):
         logger.warning(f"FastAPI version: unknown")
 
     try:
-        async with httpx.AsyncClient(timeout=None) as client:
+        async with httpx.AsyncClient(timeout=None, headers=settings.llm_headers) as client:
             response = await client.get(f"{settings.LLM_RAW}/v1/models")
+            response.raise_for_status()  # 401 = не тот LLM_API_KEY, connection error = не тот LLM_RAW
             logger.info(
                 f"Connected vLLM model: '{response.json()['data'][0]['id']}' at '{settings.LLM_RAW}'"
             )
-    except:
-        logger.warning("Failed to check vLLM model")
+    except Exception:
+        logger.warning(f"Failed to check vLLM model at '{settings.LLM_RAW}' (LLM-сервер запущен? LLM_RAW / LLM_API_KEY верны?)")
         raise
 
     yield
