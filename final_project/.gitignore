@@ -1,0 +1,7 @@
+.env
+.models/
+node_modules/
+dist/
+__pycache__/
+*.pdf
+.ruff_cache/

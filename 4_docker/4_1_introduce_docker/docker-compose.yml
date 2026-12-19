@@ -1,6 +1,6 @@
 services:
   nginx_static_1:
-    image: nginx:1.30
+    image: nginx:1.31
     container_name: nginx_static_1
     volumes:
       - ./nginx_container_1/index.html:/usr/share/nginx/html/index.html
@@ -15,7 +15,7 @@ services:
       - nginx_network
 
   nginx_static_2:
-    image: nginx:1.30
+    image: nginx:1.31
     container_name: nginx_static_2
     volumes:
       - ./nginx_container_2/index.html:/usr/share/nginx/html/index.html
@@ -45,7 +45,7 @@ services:
       - nginx_network
 
   nginx_balancer:
-    image: nginx:1.30
+    image: nginx:1.31
     container_name: nginx_balancer
     ports:
       - "80:80"

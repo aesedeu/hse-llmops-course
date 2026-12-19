@@ -21,8 +21,8 @@ spec:
       #   load: high
       containers:
       - name: hse-pod-backend
-        image: nginx:latest
-        # image: httpd:latest
+        # image: nginx:latest
+        image: httpd:latest
         resources:
           limits:
             memory: "64Mi"

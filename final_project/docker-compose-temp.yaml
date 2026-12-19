@@ -1,0 +1,51 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks: [app_net]
+
+  litellm:
+    image: docker.litellm.ai/berriai/litellm:1.114.2
+    restart: unless-stopped
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-salt-1234}
+      DATABASE_URL: postgresql://postgres:postgres@postgres-litellm:5432/litellm
+      STORE_MODEL_IN_DB: "True"   # enables spend logs, key management, admin UI
+    volumes:
+      - ./config.yaml:/app/config.yaml
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    ports:
+      - "4000:4000"
+    depends_on:
+      - postgres-litellm
+    networks: [app_net]
+
+  # Postgres for LiteLLM: spend logs, virtual keys, models-in-DB, admin UI.
+  postgres-litellm:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_litellm_data:/var/lib/postgresql/data
+      - ./litellm-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    networks: [app_net]
+
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  qdrant_storage:
+  postgres_litellm_data:

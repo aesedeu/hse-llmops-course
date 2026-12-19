@@ -1,0 +1,140 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks: [app_net]
+
+  litellm:
+    image: docker.litellm.ai/berriai/litellm:1.114.2
+    restart: unless-stopped
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-salt-1234}
+      DATABASE_URL: postgresql://postgres:postgres@postgres-litellm:5432/litellm
+      STORE_MODEL_IN_DB: "True"   # enables spend logs, key management, admin UI
+    volumes:
+      - ./config.yaml:/app/config.yaml
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    ports:
+      - "4000:4000"
+    depends_on:
+      - postgres-litellm
+    networks: [app_net]
+
+  # Postgres for LiteLLM: spend logs, virtual keys, models-in-DB, admin UI.
+  postgres-litellm:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_litellm_data:/var/lib/postgresql/data
+      - ./litellm-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    networks: [app_net]
+
+  postgres-chat:
+    image: postgres:16
+    restart: unless-stopped
+    networks: [app_net]
+    environment:
+      POSTGRES_USER: chat
+      POSTGRES_DB: chat
+      POSTGRES_PASSWORD: ${POSTGRES_CHAT_PASSWORD:?Set POSTGRES_CHAT_PASSWORD}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [chat_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chat -d chat"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  embeddings:
+    build: ./embeddings
+    restart: unless-stopped
+    networks: [app_net]
+    volumes: ["./.models:/models"]
+    environment:
+      HF_HUB_DISABLE_XET: "1"
+      HF_HUB_DOWNLOAD_TIMEOUT: "120"
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    networks: [app_net]
+    environment:
+      <<: &data
+        POSTGRES_CHAT_PASSWORD: ${POSTGRES_CHAT_PASSWORD}
+        QDRANT_URL: http://qdrant:6333
+        EMBEDDING_URL: http://embeddings:8000
+      LITELLM_API_KEY: ${LITELLM_API_KEY:-}
+      LITELLM_MODEL: ${LITELLM_MODEL:-}
+      LITELLM_BASE_URL: ${LITELLM_BASE_URL:-http://litellm:4000/v1}
+    volumes: [documents:/documents]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres-chat: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  pdf-worker:
+    build: ./backend
+    restart: unless-stopped
+    networks: [app_net]
+    environment: *data
+    volumes: [documents:/documents]
+    command: python -u -m app.worker
+    depends_on:
+      backend: {condition: service_healthy}
+      embeddings: {condition: service_started}
+      qdrant: {condition: service_started}
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    networks: [app_net]
+    ports: ["127.0.0.1:3000:80"]
+    depends_on: [backend]
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    restart: unless-stopped
+    networks: [app_net]
+    ports: ["127.0.0.1:9090:9090"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=15d"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.3.0
+    restart: unless-stopped
+    networks: [app_net]
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+    volumes: [grafana_data:/var/lib/grafana]
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  qdrant_storage:
+  postgres_litellm_data:
+
+  chat_data:
+  documents:
+  prometheus_data:
+  grafana_data:
